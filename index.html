@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A-one Cafe & Hookah House</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React & ReactDOM -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <!-- Babel compiler for browser execution -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    /* Custom Scrollbar Removal for Native Mobile Feel */
+    .scrollbar-none::-webkit-scrollbar { display: none; }
+    .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-900 font-sans antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // =========================================================================
+    // TELEGRAM BOT CONFIGURATION
+    // Replace "YOUR_BOT_TOKEN_HERE" and "YOUR_CHAT_ID_HERE" with your credentials
+    // =========================================================================
+    const TELEGRAM_BOT_TOKEN = "8764798532:AAGVNwVCewDv-GjoK9SlupjVvSCiN0rIG_0";
+    const TELEGRAM_CHAT_ID = "-5307561390";
+
+    // --- MENU DATA ---
+    const MENU_DATA = [
+      // Veg Snacks
+      { id: 'v1', category: 'Veg Snacks', name: 'French Fries', price: 150, rating: 4.8, prepTime: '10 mins', desc: 'Crispy golden potato fries seasoned with light salt and served with tangy ketchup.', img: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=500&auto=format&fit=crop' },
+      { id: 'v2', category: 'Veg Snacks', name: 'Mushroom Choila', price: 220, rating: 4.7, prepTime: '15 mins', desc: 'Sautéed mushrooms marinated in local Newari spices, mustard oil, garlic, and green chilies.', img: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500&auto=format&fit=crop' },
+      { id: 'v3', category: 'Veg Snacks', name: 'Veg Pakauda', price: 200, rating: 4.6, prepTime: '12 mins', desc: 'Deep-fried crispy vegetable fritters spiced with cumin, coriander, and herbs.', img: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=500&auto=format&fit=crop' },
+      { id: 'v4', category: 'Veg Snacks', name: 'Onion Pakauda', price: 200, rating: 4.5, prepTime: '12 mins', desc: 'Sliced onions battered in spiced gram flour and fried until crunchy.', img: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=500&auto=format&fit=crop' },
+      { id: 'v5', category: 'Veg Snacks', name: 'Timmure Aalu', price: 250, rating: 4.9, prepTime: '15 mins', desc: 'Boiled potatoes tossed in Himalayan Sichuan pepper (Timmur), mustard oil, and local herbs.', img: 'https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=500&auto=format&fit=crop' },
+      { id: 'v6', category: 'Veg Snacks', name: 'Peanut Sadeko', price: 200, rating: 4.7, prepTime: '8 mins', desc: 'Crunchy roasted peanuts mixed with chopped onions, tomatoes, green chilies, and lemon juice.', img: 'https://images.unsplash.com/photo-1563245372-f21724e3856d?w=500&auto=format&fit=crop' },
+      { id: 'v7', category: 'Veg Snacks', name: 'Chips Chilly', price: 150, rating: 4.6, prepTime: '12 mins', desc: 'Potato chips tossed in spicy chili sauce, capsicum, and sliced onions.', img: 'https://images.unsplash.com/photo-1585109649139-366815a0d713?w=500&auto=format&fit=crop' },
+
+      // Non-Veg Snacks
+      { id: 'nv1', category: 'Non-Veg', name: 'Chicken Roast', price: 350, rating: 4.9, prepTime: '20 mins', desc: 'Succulent marinated chicken roasted with aromatic herbs and spices.', img: 'https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?w=500&auto=format&fit=crop' },
+      { id: 'nv2', category: 'Non-Veg', name: 'Chicken Choila', price: 300, rating: 4.9, prepTime: '15 mins', desc: 'Traditional grilled chicken meat tossed with garlic, ginger, green chili, and roasted mustard oil.', img: 'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=500&auto=format&fit=crop' },
+      { id: 'nv3', category: 'Non-Veg', name: 'Chicken Sekuwa', price: 250, rating: 4.8, prepTime: '18 mins', desc: 'Wood-fired charcoal grilled chicken skewers infused with rich spice marinade.', img: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=500&auto=format&fit=crop' },
+      { id: 'nv4', category: 'Non-Veg', name: 'Chicken Chilly', price: 300, rating: 4.8, prepTime: '15 mins', desc: 'Boneless chicken cubes stir-fried with peppers, onions, and spicy soy garlic sauce.', img: 'https://images.unsplash.com/photo-1567620832903-9fc6debc209f?w=500&auto=format&fit=crop' },
+      { id: 'nv5', category: 'Non-Veg', name: 'Chicken Sukuti', price: 300, rating: 4.7, prepTime: '15 mins', desc: 'Dried spiced chicken fried with crunchy onions, garlic, and fresh chilies.', img: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=500&auto=format&fit=crop' },
+      { id: 'nv6', category: 'Non-Veg', name: 'Buff Choila', price: 250, rating: 4.8, prepTime: '15 mins', desc: 'Char-broiled buffalo meat marinated with raw mustard oil, fenugreek seeds, and spices.', img: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=500&auto=format&fit=crop' },
+      { id: 'nv7', category: 'Non-Veg', name: 'Buff Sekuwa', price: 200, rating: 4.6, prepTime: '18 mins', desc: 'Charcoal grilled spicy buff meat skewers.', img: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=500&auto=format&fit=crop' },
+      { id: 'nv8', category: 'Non-Veg', name: 'Buff Chilly', price: 250, rating: 4.7, prepTime: '15 mins', desc: 'Buff meat cooked with crisp bell peppers, onions, and hot chili paste.', img: 'https://images.unsplash.com/photo-1567620832903-9fc6debc209f?w=500&auto=format&fit=crop' },
+      { id: 'nv9', category: 'Non-Veg', name: 'Buff Sukuti', price: 250, rating: 4.7, prepTime: '15 mins', desc: 'Authentic dried buff meat wok-fried with onions, tomatoes, and chilies.', img: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=500&auto=format&fit=crop' },
+
+      // Hookah (3rd Category)
+      { id: 'h1', category: 'Hookah', name: 'Normal Hookah', price: 300, rating: 4.8, prepTime: '10 mins', desc: 'Standard single flavor hookah setup (Mint, Apple, Watermelon, Pan).', img: 'https://images.unsplash.com/photo-1510076803477-2c025d622458?w=500&auto=format&fit=crop' },
+      { id: 'h2', category: 'Hookah', name: 'Special Hookah', price: 350, rating: 4.9, prepTime: '10 mins', desc: 'Custom mix blend flavor setup with ice tip.', img: 'https://images.unsplash.com/photo-1510076803477-2c025d622458?w=500&auto=format&fit=crop' },
+      { id: 'h3', category: 'Hookah', name: 'Cloud Hookah', price: 450, rating: 5.0, prepTime: '10 mins', desc: 'Premium thick smoke cloud hookah with fruit base infusion.', img: 'https://images.unsplash.com/photo-1510076803477-2c025d622458?w=500&auto=format&fit=crop' },
+      { id: 'h4', category: 'Hookah', name: 'Extra Coil', price: 30, rating: 4.7, prepTime: '2 mins', desc: 'Additional fresh coal coconut block.', img: 'https://images.unsplash.com/photo-1510076803477-2c025d622458?w=500&auto=format&fit=crop' },
+
+      // Mo:Mo
+      { id: 'm1', category: 'Mo:Mo', name: 'Steam Buff Mo:Mo', price: 140, rating: 4.9, prepTime: '15 mins', desc: 'Traditional steamed dumplings filled with spiced minced buff meat, served with home chutney.', img: 'https://images.unsplash.com/photo-1625220194771-7ebdea0b70b9?w=500&auto=format&fit=crop' },
+      { id: 'm2', category: 'Mo:Mo', name: 'Jhol Buff Mo:Mo', price: 150, rating: 4.9, prepTime: '15 mins', desc: 'Steamed buff dumplings served submerged in a cold/warm tangy tomato and sesame soup.', img: 'https://images.unsplash.com/photo-1625220194771-7ebdea0b70b9?w=500&auto=format&fit=crop' },
+      { id: 'm3', category: 'Mo:Mo', name: 'Fried Buff Mo:Mo', price: 150, rating: 4.8, prepTime: '15 mins', desc: 'Deep-fried crispy buff dumplings served with spicy tomato dipping sauce.', img: 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?w=500&auto=format&fit=crop' },
+      { id: 'm4', category: 'Mo:Mo', name: 'Kothe Buff Mo:Mo', price: 150, rating: 4.8, prepTime: '15 mins', desc: 'Pan-fried half-crispy, half-steamed buff dumplings.', img: 'https://images.unsplash.com/photo-1625220194771-7ebdea0b70b9?w=500&auto=format&fit=crop' },
+      { id: 'm5', category: 'Mo:Mo', name: 'Sadeko Buff Mo:Mo', price: 170, rating: 4.9, prepTime: '15 mins', desc: 'Fried buff dumplings tossed in a spicy marinated salad with onions, tomato, and lemon.', img: 'https://images.unsplash.com/photo-1625220194771-7ebdea0b70b9?w=500&auto=format&fit=crop' },
+      { id: 'm6', category: 'Mo:Mo', name: 'C Buff Mo:Mo (Chilly)', price: 170, rating: 4.9, prepTime: '15 mins', desc: 'Mo:Mo dumplings wok-tossed in a rich hot chili sauce with capsicum and onions.', img: 'https://images.unsplash.com/photo-1567620832903-9fc6debc209f?w=500&auto=format&fit=crop' },
+
+      { id: 'm7', category: 'Mo:Mo', name: 'Steam Chicken Mo:Mo', price: 150, rating: 4.9, prepTime: '15 mins', desc: 'Juicy steamed chicken dumplings with aromatic spices.', img: 'https://images.unsplash.com/photo-1625220194771-7ebdea0b70b9?w=500&auto=format&fit=crop' },
+      { id: 'm8', category: 'Mo:Mo', name: 'Jhol Chicken Mo:Mo', price: 160, rating: 4.9, prepTime: '15 mins', desc: 'Steamed chicken Mo:Mo served with signature spiced sesame soup chutney.', img: 'https://images.unsplash.com/photo-1625220194771-7ebdea0b70b9?w=500&auto=format&fit=crop' },
+      { id: 'm9', category: 'Mo:Mo', name: 'Fried Chicken Mo:Mo', price: 160, rating: 4.8, prepTime: '15 mins', desc: 'Crispy fried chicken dumplings served with dipping sauce.', img: 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?w=500&auto=format&fit=crop' },
+      { id: 'm10', category: 'Mo:Mo', name: 'Kothe Chicken Mo:Mo', price: 160, rating: 4.8, prepTime: '15 mins', desc: 'Pan-seared chicken dumplings with a crispy bottom.', img: 'https://images.unsplash.com/photo-1625220194771-7ebdea0b70b9?w=500&auto=format&fit=crop' },
+      { id: 'm11', category: 'Mo:Mo', name: 'Sadeko Chicken Mo:Mo', price: 180, rating: 4.9, prepTime: '15 mins', desc: 'Chicken Mo:Mo tossed with spicy herbs, chopped onions, and mustard oil.', img: 'https://images.unsplash.com/photo-1625220194771-7ebdea0b70b9?w=500&auto=format&fit=crop' },
+      { id: 'm12', category: 'Mo:Mo', name: 'C Chicken Mo:Mo (Chilly)', price: 180, rating: 5.0, prepTime: '15 mins', desc: 'Chicken dumplings coated in hot chili gravy with onions and peppers.', img: 'https://images.unsplash.com/photo-1567620832903-9fc6debc209f?w=500&auto=format&fit=crop' },
+
+      // Noodles & Thukpa
+      { id: 'n1', category: 'Noodles', name: 'Veg Chowmein', price: 130, rating: 4.6, prepTime: '12 mins', desc: 'Stir-fried noodles with fresh shredded cabbage, carrots, bell peppers, and sauces.', img: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?w=500&auto=format&fit=crop' },
+      { id: 'n2', category: 'Noodles', name: 'Buff Chowmein', price: 150, rating: 4.7, prepTime: '12 mins', desc: 'Wok-fried noodles tossed with spiced buff meat strips and vegetables.', img: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?w=500&auto=format&fit=crop' },
+      { id: 'n3', category: 'Noodles', name: 'Chicken Chowmein', price: 160, rating: 4.8, prepTime: '12 mins', desc: 'Stir-fried noodles cooked with tender chicken pieces, garlic, and veggies.', img: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?w=500&auto=format&fit=crop' },
+      { id: 'n4', category: 'Noodles', name: 'Buff Keema Noodles', price: 200, rating: 4.8, prepTime: '15 mins', desc: 'Noodles topped with rich minced buff keema gravy.', img: 'https://images.unsplash.com/photo-1612927601601-6638404737ce?w=500&auto=format&fit=crop' },
+      { id: 'n5', category: 'Noodles', name: 'Chicken Keema Noodles', price: 220, rating: 4.9, prepTime: '15 mins', desc: 'Noodles topped with flavorful minced chicken keema sauce.', img: 'https://images.unsplash.com/photo-1612927601601-6638404737ce?w=500&auto=format&fit=crop' },
+      { id: 'n6', category: 'Noodles', name: 'Veg Thukpa', price: 140, rating: 4.6, prepTime: '15 mins', desc: 'Warm noodle soup with fresh mixed vegetables and traditional spices.', img: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=500&auto=format&fit=crop' },
+      { id: 'n7', category: 'Noodles', name: 'Buff Thukpa', price: 150, rating: 4.7, prepTime: '15 mins', desc: 'Hearty Himalayan noodle soup with buff meat slices in savory broth.', img: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=500&auto=format&fit=crop' },
+      { id: 'n8', category: 'Noodles', name: 'Chicken Thukpa', price: 160, rating: 4.8, prepTime: '15 mins', desc: 'Steaming Tibetan style noodle soup loaded with chicken and aromatic broth.', img: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=500&auto=format&fit=crop' },
+
+      // Fried Rice
+      { id: 'fr1', category: 'Fried Rice', name: 'Veg Fried Rice', price: 130, rating: 4.5, prepTime: '12 mins', desc: 'Fluffy steamed rice stir-fried with diced carrots, peas, and green onions.', img: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=500&auto=format&fit=crop' },
+      { id: 'fr2', category: 'Fried Rice', name: 'Buff Fried Rice', price: 140, rating: 4.7, prepTime: '12 mins', desc: 'Fried rice cooked with savory spiced buff strips.', img: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=500&auto=format&fit=crop' },
+      { id: 'fr3', category: 'Fried Rice', name: 'Chicken Fried Rice', price: 150, rating: 4.8, prepTime: '12 mins', desc: 'Classic wok-fried rice with marinated chicken chunks and egg.', img: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=500&auto=format&fit=crop' },
+      { id: 'fr4', category: 'Fried Rice', name: 'Mixed Fried Rice', price: 200, rating: 4.9, prepTime: '15 mins', desc: 'Deluxe fried rice loaded with egg, chicken, buff, and fresh vegetables.', img: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=500&auto=format&fit=crop' },
+
+      // Khaja Set
+      { id: 'k1', category: 'Khaja Set', name: 'Veg Khaja Set', price: 225, rating: 4.7, prepTime: '15 mins', desc: 'Traditional platter featuring beaten rice (Baji), Timmure Aalu, bhatmas, and veg curry.', img: 'https://images.unsplash.com/photo-1613292443284-8d10ef9383fe?w=500&auto=format&fit=crop' },
+      { id: 'k2', category: 'Khaja Set', name: 'Buff Khaja Set', price: 275, rating: 4.9, prepTime: '15 mins', desc: 'Newari combo with beaten rice, Buff Choila, fried egg, bhatmas, and pickle.', img: 'https://images.unsplash.com/photo-1613292443284-8d10ef9383fe?w=500&auto=format&fit=crop' },
+      { id: 'k3', category: 'Khaja Set', name: 'Chicken Khaja Set', price: 300, rating: 4.9, prepTime: '15 mins', desc: 'Full platter with beaten rice, Chicken Choila/Sekuwa, egg, soya beans, and chutney.', img: 'https://images.unsplash.com/photo-1613292443284-8d10ef9383fe?w=500&auto=format&fit=crop' },
+      { id: 'k4', category: 'Khaja Set', name: 'Roti Set', price: 125, rating: 4.5, prepTime: '10 mins', desc: 'Warm flatbreads served with home style tarkari (veg curry) and pickle.', img: 'https://images.unsplash.com/photo-1626074353765-517a681e40be?w=500&auto=format&fit=crop' },
+
+      // Breakfast
+      { id: 'b1', category: 'Breakfast', name: 'Toast', price: 50, rating: 4.4, prepTime: '5 mins', desc: 'Golden buttered toasted bread slices.', img: 'https://images.unsplash.com/photo-1584776296944-ab6fb57b0bdd?w=500&auto=format&fit=crop' },
+      { id: 'b2', category: 'Breakfast', name: 'Omelette Toast', price: 80, rating: 4.6, prepTime: '8 mins', desc: 'Pan-fried egg omelette served with crispy toasted bread.', img: 'https://images.unsplash.com/photo-1525351484163-7529414344d8?w=500&auto=format&fit=crop' },
+      { id: 'b3', category: 'Breakfast', name: 'Plain Omelette', price: 50, rating: 4.5, prepTime: '5 mins', desc: 'Fluffy double egg omelette lightly salted.', img: 'https://images.unsplash.com/photo-1510693206972-df098062cb71?w=500&auto=format&fit=crop' },
+      { id: 'b4', category: 'Breakfast', name: 'Masala Omelette', price: 100, rating: 4.8, prepTime: '8 mins', desc: 'Egg omelette cooked with onions, green chilies, tomatoes, and coriander.', img: 'https://images.unsplash.com/photo-1525351484163-7529414344d8?w=500&auto=format&fit=crop' },
+      { id: 'b5', category: 'Breakfast', name: 'Green Salad', price: 150, rating: 4.5, prepTime: '8 mins', desc: 'Fresh cucumber, carrot, radish, tomato, and onion slices with lemon slice.', img: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=500&auto=format&fit=crop' },
+      { id: 'b6', category: 'Breakfast', name: 'Fruit Salad', price: 250, rating: 4.8, prepTime: '10 mins', desc: 'Bowl of fresh seasonal diced fruits.', img: 'https://images.unsplash.com/photo-1568721776563-1dc77dc446a2?w=500&auto=format&fit=crop' },
+
+      // Beverages
+      { id: 'bev1', category: 'Beverage', name: 'Black Tea', price: 20, rating: 4.5, prepTime: '5 mins', desc: 'Freshly brewed aromatic black tea.', img: 'https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=500&auto=format&fit=crop' },
+      { id: 'bev2', category: 'Beverage', name: 'Masala Black Tea', price: 30, rating: 4.7, prepTime: '5 mins', desc: 'Black tea infused with cardamom, cloves, and ginger.', img: 'https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=500&auto=format&fit=crop' },
+      { id: 'bev3', category: 'Beverage', name: 'Milk Tea', price: 35, rating: 4.8, prepTime: '5 mins', desc: 'Creamy milk tea spiced to perfection.', img: 'https://images.unsplash.com/photo-1561336313-0bd5e0b27ec8?w=500&auto=format&fit=crop' },
+      { id: 'bev4', category: 'Beverage', name: 'Lemon Tea', price: 30, rating: 4.6, prepTime: '5 mins', desc: 'Refreshing hot tea infused with fresh lemon juice.', img: 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=500&auto=format&fit=crop' },
+      { id: 'bev5', category: 'Beverage', name: 'Ginger Tea', price: 30, rating: 4.7, prepTime: '5 mins', desc: 'Warming black tea with crushed fresh ginger.', img: 'https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=500&auto=format&fit=crop' },
+      { id: 'bev6', category: 'Beverage', name: 'Hot Lemon', price: 75, rating: 4.7, prepTime: '5 mins', desc: 'Steaming hot lemonade.', img: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=500&auto=format&fit=crop' },
+      { id: 'bev7', category: 'Beverage', name: 'Cold Lemon', price: 75, rating: 4.7, prepTime: '5 mins', desc: 'Chilled refreshing lemon juice with mint.', img: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=500&auto=format&fit=crop' },
+      { id: 'bev8', category: 'Beverage', name: 'Black Coffee', price: 60, rating: 4.6, prepTime: '5 mins', desc: 'Rich, bold espresso black coffee.', img: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=500&auto=format&fit=crop' },
+      { id: 'bev9', category: 'Beverage', name: 'Milk Coffee', price: 80, rating: 4.8, prepTime: '5 mins', desc: 'Freshly frothed milk coffee.', img: 'https://images.unsplash.com/photo-1517701604599-bb29b565090c?w=500&auto=format&fit=crop' },
+      { id: 'bev10', category: 'Beverage', name: 'Hot Lemon Honey & Ginger', price: 100, rating: 4.9, prepTime: '5 mins', desc: 'Soothing blend of hot water, fresh lemon, ginger, and natural honey.', img: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=500&auto=format&fit=crop' },
+      { id: 'bev11', category: 'Beverage', name: 'Coke (Cold Drink)', price: 75, rating: 4.8, prepTime: '2 mins', desc: 'Chilled 250ml Coca-Cola bottle.', img: 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=500&auto=format&fit=crop' },
+      { id: 'bev12', category: 'Beverage', name: 'Fanta', price: 75, rating: 4.7, prepTime: '2 mins', desc: 'Chilled orange flavored drink.', img: 'https://images.unsplash.com/photo-1624517452488-04869289c4ca?w=500&auto=format&fit=crop' },
+      { id: 'bev13', category: 'Beverage', name: 'Mountain Dew', price: 75, rating: 4.8, prepTime: '2 mins', desc: 'Chilled bottle of Mountain Dew.', img: 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=500&auto=format&fit=crop' },
+      { id: 'bev14', category: 'Beverage', name: 'Sprite', price: 75, rating: 4.8, prepTime: '2 mins', desc: 'Chilled crisp lemon-lime Sprite bottle.', img: 'https://images.unsplash.com/photo-1625772299848-391b6a87d7b3?w=500&auto=format&fit=crop' },
+      { id: 'bev15', category: 'Beverage', name: 'Plain Lassi', price: 100, rating: 4.8, prepTime: '5 mins', desc: 'Sweet thick churned yogurt drink topped with nuts.', img: 'https://images.unsplash.com/photo-1553530666-ba11a7da3888?w=500&auto=format&fit=crop' },
+      { id: 'bev16', category: 'Beverage', name: 'Banana Lassi', price: 120, rating: 4.9, prepTime: '5 mins', desc: 'Creamy yogurt lassi blended with sweet fresh bananas.', img: 'https://images.unsplash.com/photo-1553530666-ba11a7da3888?w=500&auto=format&fit=crop' },
+    ];
+
+    const CATEGORIES = ['All', 'Veg Snacks', 'Non-Veg', 'Hookah', 'Mo:Mo', 'Noodles', 'Fried Rice', 'Khaja Set', 'Breakfast', 'Beverage'];
+
+    function App() {
+      // LocalStorage persisted state
+      const [registeredUsers, setRegisteredUsers] = useState(() => {
+        try {
+          const saved = localStorage.getItem('aone_users');
+          return saved ? JSON.parse(saved) : [];
+        } catch (e) { return []; }
+      });
+
+      const [currentUser, setCurrentUser] = useState(() => {
+        try {
+          const saved = localStorage.getItem('aone_active_user');
+          return saved ? JSON.parse(saved) : null;
+        } catch (e) { return null; }
+      });
+
+      // App UI Flow
+      const [authMode, setAuthMode] = useState('register'); // 'register' -> 'login'
+      const [authSuccessMsg, setAuthSuccessMsg] = useState('');
+      const [activeTab, setActiveTab] = useState('home');
+
+      // Forms
+      const [registerName, setRegisterName] = useState('');
+      const [registerPhone, setRegisterPhone] = useState('');
+      const [registerPassword, setRegisterPassword] = useState('');
+
+      const [loginPhone, setLoginPhone] = useState('');
+      const [loginPassword, setLoginPassword] = useState('');
+
+      // Cart & Favorites
+      const [cart, setCart] = useState(() => {
+        try {
+          const saved = localStorage.getItem('aone_cart');
+          return saved ? JSON.parse(saved) : [];
+        } catch (e) { return []; }
+      });
+
+      const [favorites, setFavorites] = useState(() => {
+        try {
+          const saved = localStorage.getItem('aone_favorites');
+          return saved ? JSON.parse(saved) : [];
+        } catch (e) { return []; }
+      });
+
+      const [selectedCategory, setSelectedCategory] = useState('All');
+      const [searchQuery, setSearchQuery] = useState('');
+      const [selectedDetailItem, setSelectedDetailItem] = useState(null);
+      
+      const [orderType, setOrderType] = useState('pickup');
+      const [confirmedOrder, setConfirmedOrder] = useState(null);
+
+      // Save to localStorage
+      useEffect(() => {
+        try { localStorage.setItem('aone_users', JSON.stringify(registeredUsers)); } catch (e) {}
+      }, [registeredUsers]);
+
+      useEffect(() => {
+        try {
+          if (currentUser) localStorage.setItem('aone_active_user', JSON.stringify(currentUser));
+          else localStorage.removeItem('aone_active_user');
+        } catch (e) {}
+      }, [currentUser]);
+
+      useEffect(() => {
+        try { localStorage.setItem('aone_cart', JSON.stringify(cart)); } catch (e) {}
+      }, [cart]);
+
+      useEffect(() => {
+        try { localStorage.setItem('aone_favorites', JSON.stringify(favorites)); } catch (e) {}
+      }, [favorites]);
+
+      // Registration -> Saves user to device and switches to Login step
+      const handleRegister = (e) => {
+        e.preventDefault();
+        const cleanPhone = registerPhone.trim();
+        const cleanName = registerName.trim();
+
+        if (!cleanName || !cleanPhone || !registerPassword) {
+          alert('Please fill in all registration fields.');
+          return;
+        }
+
+        const existing = registeredUsers.find(u => u.phone === cleanPhone);
+        if (existing) {
+          alert('This phone number is already registered! Please switch to Login.');
+          setAuthMode('login');
+          setLoginPhone(cleanPhone);
+          return;
+        }
+
+        const newUser = {
+          id: 'USER-' + Date.now(),
+          name: cleanName,
+          phone: cleanPhone,
+          password: registerPassword,
+          createdAt: new Date().toLocaleDateString()
+        };
+
+        const updated = [...registeredUsers, newUser];
+        setRegisteredUsers(updated);
+
+        // Switch to Login tab and prefill phone number
+        setLoginPhone(cleanPhone);
+        setLoginPassword('');
+        setAuthMode('login');
+        setAuthSuccessMsg(`Account created for ${cleanName}! Now enter your password to log in.`);
+
+        setRegisterName('');
+        setRegisterPhone('');
+        setRegisterPassword('');
+      };
+
+      // Login -> Verifies against registered user on device
+      const handleLogin = (e) => {
+        e.preventDefault();
+        const cleanPhone = loginPhone.trim();
+
+        if (!cleanPhone || !loginPassword) {
+          alert('Please enter your phone number and password.');
+          return;
+        }
+
+        const foundUser = registeredUsers.find(
+          u => u.phone === cleanPhone && u.password === loginPassword
+        );
+
+        if (foundUser) {
+          setCurrentUser(foundUser);
+          setAuthSuccessMsg('');
+          setActiveTab('home');
+        } else {
+          const matchPhoneOnly = registeredUsers.find(u => u.phone === cleanPhone);
+          if (matchPhoneOnly) {
+            alert('Incorrect password! Please try again.');
+          } else {
+            alert('No registered account found with this phone number. Please Register first!');
+            setAuthMode('register');
+            setRegisterPhone(cleanPhone);
+          }
+        }
+      };
+
+      const handleLogout = () => {
+        setCurrentUser(null);
+        setCart([]);
+        setActiveTab('home');
+        setAuthMode('login');
+      };
+
+      // Menu filtering
+      const filteredItems = useMemo(() => {
+        return MENU_DATA.filter(item => {
+          const matchCat = selectedCategory === 'All' || item.category === selectedCategory;
+          const matchSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                              item.category.toLowerCase().includes(searchQuery.toLowerCase());
+          return matchCat && matchSearch;
+        });
+      }, [selectedCategory, searchQuery]);
+
+      // Cart logic
+      const addToCart = (item, qtyDelta = 1) => {
+        setCart(prev => {
+          const existing = prev.find(i => i.id === item.id);
+          if (existing) {
+            return prev.map(i => i.id === item.id ? { ...i, qty: i.qty + qtyDelta } : i);
+          }
+          return [...prev, { ...item, qty: qtyDelta }];
+        });
+      };
+
+      const updateQuantity = (id, delta) => {
+        setCart(prev => prev.map(item => {
+          if (item.id === id) {
+            const newQty = item.qty + delta;
+            return newQty > 0 ? { ...item, qty: newQty } : null;
+          }
+          return item;
+        }).filter(Boolean));
+      };
+
+      const toggleFavorite = (id) => {
+        setFavorites(prev => prev.includes(id) ? prev.filter(f => f !== id) : [...prev, id]);
+      };
+
+      const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+      const totalAmount = subtotal;
+      const totalCartCount = cart.reduce((sum, item) => sum + item.qty, 0);
+
+      // Telegram Dispatcher
+      const sendTelegramNotification = async (orderData) => {
+        if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID || TELEGRAM_BOT_TOKEN === "YOUR_BOT_TOKEN_HERE") return false;
+
+        const itemLines = orderData.items
+          .map(i => `• *${i.qty}x* ${i.name} - Rs. ${i.price * i.qty}`)
+          .join('\n');
+
+        const messageText = 
+`🔔 *NEW ORDER - A-ONE CAFE* 🔔
+
+🆔 *Ref ID:* \`${orderData.orderId}\`
+📌 *Order Type:* *${orderData.orderType === 'dinein' ? '🍽️ DINE IN' : '🛍️ PICK UP'}*
+👤 *Customer:* ${orderData.customer.name}
+📞 *Phone:* \`${orderData.customer.phone}\`
+⏰ *Time:* ${orderData.timestamp}
+
+📋 *ORDERED ITEMS:*
+${itemLines}
+
+💰 *TOTAL PAYABLE:* *Rs. ${orderData.total}*
+💵 *Payment:* ${orderData.paymentMethod}`;
+
+        try {
+          const url = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN.trim()}/sendMessage`;
+          await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: TELEGRAM_CHAT_ID.trim(),
+              text: messageText,
+              parse_mode: 'Markdown'
+            })
+          });
+          return true;
+        } catch (err) {
+          console.error('Telegram notification error:', err);
+          return false;
+        }
+      };
+
+      const handleConfirmOrder = async (e) => {
+        e.preventDefault();
+        if (cart.length === 0) return;
+
+        const orderObj = {
+          orderId: 'AONE-' + Math.floor(100000 + Math.random() * 900000),
+          items: [...cart],
+          subtotal,
+          total: totalAmount,
+          orderType,
+          customer: { 
+            name: currentUser ? currentUser.name : 'Registered Customer', 
+            phone: currentUser ? currentUser.phone : '9841234567' 
+          },
+          paymentMethod: 'Pay at Store (Cash / Card on Counter)',
+          estimatedTime: orderType === 'dinein' ? '10-15 Mins to Table' : '15-20 Mins',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+
+        setConfirmedOrder(orderObj);
+        setCart([]);
+        setActiveTab('confirmed');
+
+        await sendTelegramNotification(orderObj);
+      };
+
+      return (
+        <div className="min-h-screen bg-slate-900 flex justify-center items-center sm:p-4 text-slate-800">
+          <div className="w-full max-w-[420px] h-[100vh] sm:h-[860px] bg-slate-50 sm:rounded-[40px] shadow-2xl overflow-hidden relative flex flex-col border-4 border-slate-800">
+            
+            <div className="flex-1 overflow-y-auto relative pb-20 scrollbar-none">
+
+              {/* AUTH SCREEN */}
+              {!currentUser ? (
+                <div className="min-h-full bg-slate-900 text-white p-6 flex flex-col justify-between">
+                  <div className="text-center pt-6 space-y-3">
+                    <div className="w-20 h-20 bg-gradient-to-tr from-red-600 to-rose-500 rounded-3xl flex items-center justify-center mx-auto shadow-xl border border-red-400/30">
+                      <i className="fa-solid fa-utensils text-3xl text-white"></i>
+                    </div>
+                    <div>
+                      <h1 className="text-2xl font-black tracking-tight text-white uppercase">
+                        A-one Cafe & Hookah House
+                      </h1>
+                      <p className="text-xs text-rose-300 font-medium mt-1">
+                        Delicious Food & Premium Hookahs in Town
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="bg-slate-800/90 border border-slate-700 p-5 rounded-3xl shadow-2xl my-4">
+                    <div className="flex bg-slate-900/80 p-1 rounded-2xl mb-4 border border-slate-700">
+                      <button
+                        type="button"
+                        onClick={() => { setAuthMode('register'); setAuthSuccessMsg(''); }}
+                        className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all ${
+                          authMode === 'register' ? 'bg-red-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        1. Register
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setAuthMode('login'); }}
+                        className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all ${
+                          authMode === 'login' ? 'bg-red-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        2. Login
+                      </button>
+                    </div>
+
+                    {authSuccessMsg && authMode === 'login' && (
+                      <div className="bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 p-2.5 rounded-xl text-xs mb-4 flex items-center space-x-2">
+                        <i className="fa-solid fa-circle-check text-emerald-400"></i>
+                        <span>{authSuccessMsg}</span>
+                      </div>
+                    )}
+
+                    {authMode === 'register' ? (
+                      <form onSubmit={handleRegister} className="space-y-3.5">
+                        <div>
+                          <label className="text-[11px] font-semibold text-slate-300 block mb-1">Full Name</label>
+                          <div className="relative flex items-center">
+                            <i className="fa-solid fa-user text-slate-400 absolute left-3 text-xs"></i>
+                            <input
+                              type="text"
+                              required
+                              placeholder="e.g. Aarav Sharma"
+                              value={registerName}
+                              onChange={(e) => setRegisterName(e.target.value)}
+                              className="w-full bg-slate-900 text-white text-xs py-2.5 pl-9 pr-3 rounded-xl border border-slate-700 focus:outline-none focus:border-red-500 font-medium"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="text-[11px] font-semibold text-slate-300 block mb-1">Phone Number</label>
+                          <div className="relative flex items-center">
+                            <i className="fa-solid fa-phone text-slate-400 absolute left-3 text-xs"></i>
+                            <input
+                              type="tel"
+                              required
+                              placeholder="e.g. 9841234567"
+                              value={registerPhone}
+                              onChange={(e) => setRegisterPhone(e.target.value)}
+                              className="w-full bg-slate-900 text-white text-xs py-2.5 pl-9 pr-3 rounded-xl border border-slate-700 focus:outline-none focus:border-red-500 font-medium"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="text-[11px] font-semibold text-slate-300 block mb-1">Create Password</label>
+                          <div className="relative flex items-center">
+                            <i className="fa-solid fa-lock text-slate-400 absolute left-3 text-xs"></i>
+                            <input
+                              type="password"
+                              required
+                              placeholder="••••••••"
+                              value={registerPassword}
+                              onChange={(e) => setRegisterPassword(e.target.value)}
+                              className="w-full bg-slate-900 text-white text-xs py-2.5 pl-9 pr-3 rounded-xl border border-slate-700 focus:outline-none focus:border-red-500 font-medium"
+                            />
+                          </div>
+                        </div>
+
+                        <button
+                          type="submit"
+                          className="w-full bg-red-600 hover:bg-red-700 text-white font-bold text-xs py-3 rounded-xl shadow-lg mt-2 flex items-center justify-center space-x-2"
+                        >
+                          <span>Save Account & Proceed to Login</span>
+                          <i className="fa-solid fa-arrow-right"></i>
+                        </button>
+                      </form>
+                    ) : (
+                      <form onSubmit={handleLogin} className="space-y-3.5">
+                        <div>
+                          <label className="text-[11px] font-semibold text-slate-300 block mb-1">Registered Phone Number</label>
+                          <div className="relative flex items-center">
+                            <i className="fa-solid fa-phone text-slate-400 absolute left-3 text-xs"></i>
+                            <input
+                              type="tel"
+                              required
+                              placeholder="e.g. 9841234567"
+                              value={loginPhone}
+                              onChange={(e) => setLoginPhone(e.target.value)}
+                              className="w-full bg-slate-900 text-white text-xs py-2.5 pl-9 pr-3 rounded-xl border border-slate-700 focus:outline-none focus:border-red-500 font-medium"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="text-[11px] font-semibold text-slate-300 block mb-1">Password</label>
+                          <div className="relative flex items-center">
+                            <i className="fa-solid fa-lock text-slate-400 absolute left-3 text-xs"></i>
+                            <input
+                              type="password"
+                              required
+                              placeholder="••••••••"
+                              value={loginPassword}
+                              onChange={(e) => setLoginPassword(e.target.value)}
+                              className="w-full bg-slate-900 text-white text-xs py-2.5 pl-9 pr-3 rounded-xl border border-slate-700 focus:outline-none focus:border-red-500 font-medium"
+                            />
+                          </div>
+                        </div>
+
+                        <button
+                          type="submit"
+                          className="w-full bg-red-600 hover:bg-red-700 text-white font-bold text-xs py-3 rounded-xl shadow-lg mt-2"
+                        >
+                          Login to Order
+                        </button>
+                      </form>
+                    )}
+                  </div>
+
+                  <div className="text-center pb-2">
+                    <p className="text-[11px] text-slate-500">
+                      Account information is saved securely on your device.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+
+                /* MAIN APP VIEWS */
+                <>
+                  {activeTab === 'home' && (
+                    <div className="p-4 space-y-4 pt-4">
+                      <div className="flex justify-between items-center">
+                        <div>
+                          <p className="text-xs text-slate-500 font-medium">
+                            Hi {currentUser.name},
+                          </p>
+                          <h1 className="text-lg font-bold text-slate-900 leading-snug">Don't wait, Order your Food!</h1>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <button
+                            onClick={handleLogout}
+                            title="Logout"
+                            className="p-2 bg-slate-200 rounded-xl text-slate-600 hover:text-red-600"
+                          >
+                            <i className="fa-solid fa-right-from-bracket"></i>
+                          </button>
+                          <div className="w-9 h-9 rounded-full bg-rose-100 flex items-center justify-center text-rose-700 font-bold border border-rose-200">
+                            <i className="fa-solid fa-user"></i>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="bg-gradient-to-r from-red-600 via-rose-600 to-red-700 text-white p-4 rounded-3xl shadow-lg space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="bg-white/20 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider text-white">
+                            Welcome
+                          </span>
+                          <span className="text-[11px] text-rose-100 font-medium">📍 Dhulikhel Branch</span>
+                        </div>
+                        <div>
+                          <h2 className="text-xl sm:text-2xl font-black tracking-tight leading-tight text-white">
+                            A-one Cafe & Hookah House
+                          </h2>
+                          <p className="text-xs text-rose-100 font-medium mt-0.5">
+                            Authentic Nepali Flavors, Snacks & Premium Hookah
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="relative flex items-center">
+                        <i className="fa-solid fa-magnifying-glass text-slate-400 absolute left-3.5 text-xs"></i>
+                        <input
+                          type="text"
+                          placeholder="Search food, noodles, momo, hookah..."
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          className="w-full bg-slate-200/70 text-slate-900 text-xs py-2.5 pl-9 pr-10 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 font-medium"
+                        />
+                        {searchQuery && (
+                          <button onClick={() => setSearchQuery('')} className="absolute right-3 text-slate-400">
+                            <i className="fa-solid fa-xmark"></i>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex justify-between items-center">
+                          <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">Categories</span>
+                          <span className="text-[11px] text-red-600 font-semibold">{filteredItems.length} Items</span>
+                        </div>
+                        <div className="flex space-x-2 overflow-x-auto pb-1 scrollbar-none -mx-4 px-4">
+                          {CATEGORIES.map(cat => (
+                            <button
+                              key={cat}
+                              onClick={() => setSelectedCategory(cat)}
+                              className={`flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+                                selectedCategory === cat 
+                                  ? 'bg-red-600 text-white shadow-md' 
+                                  : 'bg-white text-slate-600 border border-slate-200'
+                              }`}
+                            >
+                              <span>{cat}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3 pt-1">
+                        {filteredItems.map(item => {
+                          const inCart = cart.find(c => c.id === item.id);
+                          const isFav = favorites.includes(item.id);
+
+                          return (
+                            <div
+                              key={item.id}
+                              onClick={() => setSelectedDetailItem(item)}
+                              className="bg-white rounded-2xl p-2.5 shadow-sm border border-slate-100 flex flex-col justify-between cursor-pointer group relative"
+                            >
+                              <button
+                                onClick={(e) => { e.stopPropagation(); toggleFavorite(item.id); }}
+                                className="absolute top-4 right-4 z-10 bg-white/80 p-1.5 rounded-full shadow-sm text-slate-400"
+                              >
+                                <i className={`fa-solid fa-heart ${isFav ? 'text-red-500' : ''}`}></i>
+                              </button>
+
+                              <div>
+                                <div className="w-full h-28 rounded-xl overflow-hidden bg-slate-100 mb-2 relative">
+                                  <img src={item.img} alt={item.name} className="w-full h-full object-cover" />
+                                  <div className="absolute bottom-1.5 left-1.5 bg-black/60 text-white text-[10px] px-1.5 py-0.5 rounded-md">
+                                    <i className="fa-solid fa-clock text-yellow-400 mr-1"></i>
+                                    <span>{item.prepTime}</span>
+                                  </div>
+                                </div>
+
+                                <h3 className="text-xs font-bold text-slate-800 line-clamp-1">{item.name}</h3>
+                                <p className="text-[10px] text-slate-400 font-medium mb-1.5">{item.category}</p>
+                              </div>
+
+                              <div className="flex items-center justify-between mt-1 pt-1 border-t border-slate-50">
+                                <div>
+                                  <span className="text-[10px] text-slate-400 block -mb-0.5">Price</span>
+                                  <span className="text-xs font-extrabold text-slate-900">Rs. {item.price}</span>
+                                </div>
+
+                                <button
+                                  onClick={(e) => { e.stopPropagation(); addToCart(item); }}
+                                  className={`w-7 h-7 rounded-full flex items-center justify-center ${
+                                    inCart ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'
+                                  }`}
+                                >
+                                  {inCart ? <span className="text-xs font-bold">{inCart.qty}</span> : <i className="fa-solid fa-plus text-xs"></i>}
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* CART VIEW */}
+                  {activeTab === 'cart' && (
+                    <div className="p-4 space-y-4 pt-4">
+                      <div className="flex items-center space-x-3">
+                        <button onClick={() => setActiveTab('home')} className="p-1.5 bg-white rounded-xl border border-slate-200">
+                          <i className="fa-solid fa-chevron-left text-slate-700"></i>
+                        </button>
+                        <h1 className="text-base font-bold text-slate-900">Your Cart ({totalCartCount})</h1>
+                      </div>
+
+                      {cart.length === 0 ? (
+                        <div className="text-center py-16 space-y-3">
+                          <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto">
+                            <i className="fa-solid fa-bag-shopping text-2xl"></i>
+                          </div>
+                          <h3 className="text-sm font-bold text-slate-800">Your cart is empty</h3>
+                          <button onClick={() => setActiveTab('home')} className="bg-red-600 text-white text-xs font-bold px-5 py-2.5 rounded-xl">
+                            Browse Menu
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="space-y-2.5">
+                            {cart.map(item => (
+                              <div key={item.id} className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm flex items-center space-x-3">
+                                <img src={item.img} alt={item.name} className="w-14 h-14 rounded-xl object-cover bg-slate-100" />
+                                <div className="flex-1 min-w-0">
+                                  <h4 className="text-xs font-bold text-slate-900 truncate">{item.name}</h4>
+                                  <p className="text-[10px] text-slate-400 font-medium">{item.category}</p>
+                                  <p className="text-xs font-extrabold text-red-600 mt-0.5">Rs. {item.price}</p>
+                                </div>
+                                <div className="flex items-center space-x-2 bg-slate-100 p-1 rounded-xl">
+                                  <button onClick={() => updateQuantity(item.id, -1)} className="w-6 h-6 rounded-lg bg-white flex items-center justify-center text-slate-700">
+                                    <i className="fa-solid fa-minus text-xs"></i>
+                                  </button>
+                                  <span className="text-xs font-bold text-slate-900 w-4 text-center">{item.qty}</span>
+                                  <button onClick={() => updateQuantity(item.id, 1)} className="w-6 h-6 rounded-lg bg-red-600 flex items-center justify-center text-white">
+                                    <i className="fa-solid fa-plus text-xs"></i>
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+
+                          <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-2">
+                            <div className="flex justify-between text-xs text-slate-500 font-medium">
+                              <span>Sub Total</span>
+                              <span className="font-bold text-slate-800">Rs. {subtotal}</span>
+                            </div>
+                            <div className="border-t border-dashed border-slate-200 pt-2 flex justify-between items-center">
+                              <span className="text-xs font-bold text-slate-900">Total Charges</span>
+                              <span className="text-base font-extrabold text-red-600">Rs. {totalAmount}</span>
+                            </div>
+                          </div>
+
+                          <button onClick={() => setActiveTab('checkout')} className="w-full bg-red-600 text-white py-3.5 rounded-2xl font-bold text-xs flex items-center justify-center space-x-2">
+                            <span>Proceed to Checkout</span>
+                            <i className="fa-solid fa-arrow-right"></i>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  {/* CHECKOUT VIEW */}
+                  {activeTab === 'checkout' && (
+                    <div className="p-4 space-y-4 pt-4">
+                      <div className="flex items-center space-x-3">
+                        <button onClick={() => setActiveTab('cart')} className="p-1.5 bg-white rounded-xl border border-slate-200 text-slate-700">
+                          <i className="fa-solid fa-chevron-left"></i>
+                        </button>
+                        <h1 className="text-base font-bold text-slate-900">Checkout</h1>
+                      </div>
+
+                      <div className="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm space-y-3">
+                        <h3 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                          <i className="fa-solid fa-utensils text-red-600"></i>
+                          <span>Order Mode</span>
+                        </h3>
+
+                        <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-2xl">
+                          <button
+                            type="button"
+                            onClick={() => setOrderType('pickup')}
+                            className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5 ${
+                              orderType === 'pickup' ? 'bg-red-600 text-white' : 'text-slate-600'
+                            }`}
+                          >
+                            <i className="fa-solid fa-store"></i>
+                            <span>Pick Up</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setOrderType('dinein')}
+                            className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5 ${
+                              orderType === 'dinein' ? 'bg-red-600 text-white' : 'text-slate-600'
+                            }`}
+                          >
+                            <i className="fa-solid fa-utensils"></i>
+                            <span>Dine In</span>
+                          </button>
+                        </div>
+
+                        {orderType === 'dinein' ? (
+                          <div className="bg-rose-50 p-3 rounded-xl border border-rose-100 text-xs">
+                            <p className="font-bold text-rose-900">Dine In Service</p>
+                            <p className="text-[11px] text-slate-600 mt-0.5">Please inform the waiter or cashier of your Order Reference ID when seated.</p>
+                          </div>
+                        ) : (
+                          <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs">
+                            <p className="font-bold text-slate-800">Store Pickup Address</p>
+                            <p className="text-[11px] text-slate-600">A-one Cafe & Hookah House, Dhulikhel</p>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm space-y-3">
+                        <h3 className="text-xs font-bold text-slate-900">Contact Details</h3>
+                        <div className="space-y-2 text-xs">
+                          <div>
+                            <label className="text-[10px] text-slate-400 block mb-1">Customer Name</label>
+                            <input type="text" readOnly value={currentUser.name} className="w-full bg-slate-100 px-3 py-2 rounded-xl text-xs font-bold text-slate-800 cursor-not-allowed" />
+                          </div>
+                          <div>
+                            <label className="text-[10px] text-slate-400 block mb-1">Phone Number</label>
+                            <input type="tel" readOnly value={currentUser.phone} className="w-full bg-slate-100 px-3 py-2 rounded-xl text-xs font-bold text-slate-800 cursor-not-allowed" />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm space-y-2">
+                        <h3 className="text-xs font-bold text-slate-900">Payment Method</h3>
+                        <div className="p-3 bg-red-50 border-2 border-red-600 rounded-xl flex items-center justify-between">
+                          <div>
+                            <p className="text-xs font-bold text-slate-900">Pay at Store</p>
+                            <p className="text-[10px] text-slate-500">Pay Cash, Fonepay QR, or Card at counter</p>
+                          </div>
+                          <span className="text-[10px] font-bold text-red-700 bg-white px-2 py-0.5 rounded border border-red-200">Pay at Store</span>
+                        </div>
+                      </div>
+
+                      <button onClick={handleConfirmOrder} className="w-full bg-red-600 text-white py-3.5 rounded-2xl font-bold text-xs flex items-center justify-center space-x-2">
+                        <span>Confirm Order ({orderType === 'dinein' ? 'Dine In' : 'Pick Up'})</span>
+                        <i className="fa-solid fa-check"></i>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* ORDER CONFIRMED VIEW */}
+                  {activeTab === 'confirmed' && confirmedOrder && (
+                    <div className="p-4 space-y-4 text-center py-8">
+                      <div className="mx-auto w-20 h-20 bg-red-600 rounded-full flex items-center justify-center text-white shadow-xl animate-bounce">
+                        <i className="fa-solid fa-check text-3xl"></i>
+                      </div>
+
+                      <div>
+                        <h1 className="text-xl font-black text-slate-900">Order Confirmed!</h1>
+                        <p className="text-xs text-slate-500 mt-1">Your order has been sent to A-one Cafe kitchen.</p>
+                      </div>
+
+                      <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm text-left space-y-2">
+                        <div className="flex justify-between items-center pb-2 border-b border-slate-100">
+                          <div>
+                            <span className="text-[10px] text-slate-400 block">Order Reference</span>
+                            <span className="text-xs font-black text-red-600">{confirmedOrder.orderId}</span>
+                          </div>
+                          <div className="text-right">
+                            <span className="text-[10px] text-slate-400 block">Mode</span>
+                            <span className="text-xs font-bold text-slate-800 uppercase">{confirmedOrder.orderType}</span>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1 pt-1">
+                          <p className="text-[10px] text-slate-400 font-semibold uppercase">Ordered Items</p>
+                          {confirmedOrder.items.map(item => (
+                            <div key={item.id} className="flex justify-between text-xs text-slate-700 font-medium">
+                              <span>{item.qty}x {item.name}</span>
+                              <span className="font-bold">Rs. {item.price * item.qty}</span>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="border-t border-slate-100 pt-2 flex justify-between items-center text-xs">
+                          <span className="font-bold text-slate-900">Total to Pay at Counter</span>
+                          <span className="text-sm font-extrabold text-red-600">Rs. {confirmedOrder.total}</span>
+                        </div>
+                      </div>
+
+                      <button onClick={() => { setActiveTab('home'); setConfirmedOrder(null); }} className="w-full bg-red-600 text-white py-3 rounded-xl font-bold text-xs">
+                        Place Another Order
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+
+            </div>
+
+            {/* DETAIL MODAL */}
+            {selectedDetailItem && currentUser && (
+              <div className="absolute inset-0 z-40 bg-white flex flex-col">
+                <div className="p-4 flex justify-between items-center">
+                  <button onClick={() => setSelectedDetailItem(null)} className="p-2 rounded-full bg-slate-100">
+                    <i className="fa-solid fa-chevron-left text-slate-700"></i>
+                  </button>
+                  <h3 className="text-xs font-bold text-slate-800">{selectedDetailItem.category}</h3>
+                  <button onClick={() => toggleFavorite(selectedDetailItem.id)} className="p-2 rounded-full bg-slate-100">
+                    <i className={`fa-solid fa-heart ${favorites.includes(selectedDetailItem.id) ? 'text-red-500' : 'text-slate-400'}`}></i>
+                  </button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                  <div className="w-full h-56 rounded-3xl overflow-hidden bg-slate-100">
+                    <img src={selectedDetailItem.img} alt={selectedDetailItem.name} className="w-full h-full object-cover" />
+                  </div>
+                  <div className="flex justify-between items-start">
+                    <h2 className="text-xl font-black text-slate-900">{selectedDetailItem.name}</h2>
+                    <span className="text-lg font-black text-red-600">Rs. {selectedDetailItem.price}</span>
+                  </div>
+                  <p className="text-xs text-slate-500">{selectedDetailItem.desc}</p>
+                </div>
+
+                <div className="p-4 bg-white border-t border-slate-100">
+                  <button
+                    onClick={() => { addToCart(selectedDetailItem); setSelectedDetailItem(null); setActiveTab('cart'); }}
+                    className="w-full bg-red-600 text-white py-3.5 rounded-2xl font-bold text-xs"
+                  >
+                    Add to Order • Rs. {selectedDetailItem.price}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* BOTTOM NAV */}
+            {currentUser && (
+              <div className="absolute bottom-0 left-0 right-0 h-16 bg-white border-t border-slate-200 flex justify-around items-center px-4 z-30">
+                <button onClick={() => setActiveTab('home')} className={`flex flex-col items-center ${activeTab === 'home' ? 'text-red-600 font-bold' : 'text-slate-400'}`}>
+                  <i className="fa-solid fa-house text-base"></i>
+                  <span className="text-[10px]">Home</span>
+                </button>
+                <button onClick={() => setActiveTab('cart')} className={`flex flex-col items-center relative ${activeTab === 'cart' ? 'text-red-600 font-bold' : 'text-slate-400'}`}>
+                  <i className="fa-solid fa-bag-shopping text-base"></i>
+                  {totalCartCount > 0 && (
+                    <span className="absolute -top-1.5 -right-2 bg-red-600 text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                      {totalCartCount}
+                    </span>
+                  )}
+                  <span className="text-[10px]">Cart</span>
+                </button>
+              </div>
+            )}
+
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
